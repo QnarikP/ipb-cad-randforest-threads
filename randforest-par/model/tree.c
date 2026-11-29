@@ -197,7 +197,8 @@ DecisionTreeDataSplit calculate_best_data_split(double **data,
                                                 size_t max_features,
                                                 size_t rows,
                                                 size_t cols,
-                                                const ModelContext *ctx)
+                                                const ModelContext *ctx,
+                                                unsigned int *seed)
 {
     if (log_level > 1)
     {
@@ -227,7 +228,7 @@ DecisionTreeDataSplit calculate_best_data_split(double **data,
         // which is 'cols - 1'.
         int max = cols - 2;
         int min = 0;
-        int index = rand() % (max + 1 - min) + min;
+        int index = rand_r(seed) % (max + 1 - min) + min;
         if (!contains_int(features, max_features /* size of 'features' array */, index))
         {
             if (log_level > 1)
@@ -284,7 +285,8 @@ void grow(DecisionTreeNode *decision_tree,
           size_t rows,
           size_t cols,
           long *nodeId,
-          const ModelContext *ctx)
+          const ModelContext *ctx,
+          unsigned int *seed)
 {
     DecisionTreeData left_half = decision_tree->split_data_halves[0];
     DecisionTreeData right_half = decision_tree->split_data_halves[1];
@@ -330,7 +332,8 @@ void grow(DecisionTreeNode *decision_tree,
                                                                      max_features,
                                                                      left_half.length /* rows */,
                                                                      cols,
-                                                                     ctx);
+                                                                     ctx,
+                                                                     seed);
 
         // Create the left child of the current node and populate with data from the data split.
         decision_tree->leftChild = empty_node(nodeId);
@@ -358,7 +361,8 @@ void grow(DecisionTreeNode *decision_tree,
                                                                      max_features,
                                                                      right_half.length /* rows */,
                                                                      cols,
-                                                                     ctx);
+                                                                     ctx,
+                                                                     seed);
 
         // Create the right child of the current node and populate with data from the data split.
         decision_tree->rightChild = empty_node(nodeId);
@@ -372,7 +376,8 @@ void grow(DecisionTreeNode *decision_tree,
              rows,
              cols,
              nodeId,
-             ctx);
+             ctx,
+             seed);
 
         free(data_split.data);
     }

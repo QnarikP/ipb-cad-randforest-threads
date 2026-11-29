@@ -1,6 +1,6 @@
 CC = gcc
 
-CFLAGS = -std=c99 -O2 -g -Wall -Wextra -Wpedantic
+CFLAGS = -std=c99 -O2 -g -Wall -Wextra -Wpedantic -pthread
 
 
 SRC = main.c \

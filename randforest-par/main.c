@@ -7,6 +7,8 @@
 #include "utils/utils.h"
 #include "utils/log.h"
 
+#define _POSIX_C_SOURCE 199309L
+
 int main(int argc, char **argv)
 {
     struct arguments arguments;
