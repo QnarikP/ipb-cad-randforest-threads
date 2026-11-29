@@ -347,7 +347,8 @@ void grow(DecisionTreeNode *decision_tree,
              rows,
              cols,
              nodeId,
-             ctx);
+             ctx,
+             seed);
 
         free(data_split.data);
     }

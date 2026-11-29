@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 199309L
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -7,7 +8,6 @@
 #include "utils/utils.h"
 #include "utils/log.h"
 
-#define _POSIX_C_SOURCE 199309L
 
 int main(int argc, char **argv)
 {

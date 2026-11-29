@@ -78,7 +78,8 @@ void grow(DecisionTreeNode *decision_tree,
           size_t rows,
           size_t cols,
           long *nodeId,
-          const ModelContext *ctx);
+          const ModelContext *ctx,
+          unsigned int *seed);
 
 /*
 Calculates the best split for the 'data' given a number of randomly selected features from the data
@@ -88,7 +89,8 @@ DecisionTreeDataSplit calculate_best_data_split(double **data,
                                                 size_t max_features,
                                                 size_t rows,
                                                 size_t cols,
-                                                const ModelContext *ctx);
+                                                const ModelContext *ctx, 
+                                                unsigned int *seed);
 
 /*
 Populates a given DecisionTreeNode with data from the DecisionTreeDataSplit struct 

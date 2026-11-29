@@ -33,7 +33,8 @@ train_model_tree(double **data,
                  const RandomForestParameters *params,
                  const struct dim *csv_dim,
                  long *nodeId /* Ascending node ID generator */,
-                 const ModelContext *ctx);
+                 const ModelContext *ctx,
+                 unsigned int *seed);
 
 /*
 Trains a random forest model that is comprised of individually built decision trees. Returns an array 
