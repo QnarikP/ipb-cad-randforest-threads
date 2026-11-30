@@ -4,6 +4,9 @@
 #include <stdlib.h>
 #include "tree.h"
 
+// number of worker threads used to train the trees (set in main)
+extern int num_threads;
+
 extern int log_level;
 
 /*

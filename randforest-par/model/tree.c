@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 199506L
 #include "tree.h"
 
 /*
@@ -38,17 +39,19 @@ void populate_split_data(DecisionTreeNode *node, DecisionTreeDataSplit *data_spl
     node->split_data_halves = (*data_split).data;
 }
 
+
 /*
 Given a two dimensional array of data finds and returns a DecisionTreeTargetClasses
 struct with unique target classes found in the dataset at column with index 'cols - 1'.
 */
+
 DecisionTreeTargetClasses get_target_class_values(double **data, size_t rows, size_t cols, const ModelContext *ctx)
 {
 
     log_if_level(1, "generating class value set...\n");
     
     size_t count = 0;
-    int *target_class_values = malloc(count * sizeof(int));
+    int *target_class_values = malloc(rows * sizeof(int));
 
     for (size_t i = 0; i < rows; ++i)
     {
@@ -63,11 +66,11 @@ DecisionTreeTargetClasses get_target_class_values(double **data, size_t rows, si
         if (!contains_int(target_class_values, count, class_target))
         {
             log_if_level(1, "  adding %d \n", class_target);
-            count++;
-            int *temp = realloc(target_class_values, count * sizeof(int));
-            if (temp != NULL)
-                target_class_values = temp;
-            target_class_values[count - 1] = class_target;
+            //count++;
+            //int *temp = realloc(target_class_values, count * sizeof(int));
+            //if (temp != NULL)
+            //    target_class_values = temp;
+            target_class_values[count++] = class_target;
         }
     }
     log_if_level(1, "-------------------------------\ncount of unique classes: %ld\n", count);
@@ -107,49 +110,46 @@ int get_leaf_node_class_value(double **data, size_t rows, size_t cols)
 Given a two dimensional array of data and parameters for a split, splits the data into two halves and
 returns a pointer to an array of two DecisionTreeData for the two halves of the split.
 */
-DecisionTreeData *split_dataset(int feature_index,
-                                double value,
-                                double **data,
-                                size_t rows)
+
+
+void split_dataset(int feature_index,
+                       double value,
+                       double **left,
+                       double **right,
+                       double **data,
+                       DecisionTreeData *data_split,
+                       size_t rows)
 {
-    log_if_level(1, "splitting dataset into two halves...\n");
+        log_if_level(1, "splitting dataset into two halves...\n");
 
-    double **left  = malloc(rows * sizeof(double*));
-    double **right = malloc(rows * sizeof(double*));
-    if ((!left || !right) && rows > 0) {
-        fprintf(stderr, "split_dataset: out of memory\n");
-        exit(EXIT_FAILURE);
-    }
-
-    size_t left_count = 0;
-    size_t right_count = 0;
-
-    for (size_t i = 0; i < rows; ++i)
-    {
-        double *row = data[i];
-        if (row[feature_index] < value)
-        {
-            // Copy the row into the left half.
-            left[left_count++] = row;
+        if ((!left || !right) && rows > 0) {
+            fprintf(stderr, "split_dataset: out of memory\n");
+            exit(EXIT_FAILURE);
         }
-        else
+        
+        size_t left_count = 0;
+        size_t right_count = 0;
+
+        for (size_t i = 0; i < rows; ++i)
         {
-            // Copy the row into the right half.
-            right[right_count++] = row;
+            double *row = data[i];
+            if (row[feature_index] < value)
+                 left[left_count++] = row;
+            else
+                right[right_count++] = row;
         }
-    }
-    DecisionTreeData *data_split = malloc(sizeof(DecisionTreeData) * 2);
-    if (!data_split) {
-        fprintf(stderr, "split_dataset: out of memory\n");
-        exit(EXIT_FAILURE);
-    }
-    data_split[0] = (DecisionTreeData){left_count, left};
-    data_split[1] = (DecisionTreeData){right_count, right};
+        if (!data_split) {
+            fprintf(stderr, "split_dataset: out of memory\n");
+            exit(EXIT_FAILURE);
+        }
+        data_split[0] = (DecisionTreeData){left_count, left};
+        data_split[1] = (DecisionTreeData){right_count, right};
 
-    log_if_level(1, "split dataset into: %ld | %ld\n", left_count, right_count);
-
-    return data_split;
+        log_if_level(1, "split dataset into: %ld | %ld\n", left_count, right_count);
 }
+
+
+
 
 double calculate_gini_index(DecisionTreeData *data_split,
                             int *class_labels,
@@ -239,15 +239,23 @@ DecisionTreeDataSplit calculate_best_data_split(double **data,
     if (log_level > 1)
         printf("-----------------------------------------\n");
 
+
+    double **left = malloc(rows * sizeof(double *));
+    double **right = malloc(rows * sizeof(double *));
+    DecisionTreeData *data_split = malloc(2 * sizeof(DecisionTreeData));
+    
     for (size_t i = 0; i < max_features; ++i)
     {
         int feature_index = features[i];
         for (size_t j = 0; j < rows; ++j)
         {
-            DecisionTreeData *data_split = split_dataset(feature_index,
-                                                         data[j][feature_index],
-                                                         data,
-                                                         rows);
+            split_dataset(feature_index,
+                          data[j][feature_index],
+                          left,
+                          right,
+                          data,
+                          data_split,
+                          rows);
             double gini = calculate_gini_index(data_split, classes.labels, classes.count, cols);
 
             if (gini < best_gini)
@@ -255,25 +263,20 @@ DecisionTreeDataSplit calculate_best_data_split(double **data,
                 best_index = feature_index;
                 best_value = data[j][feature_index];
                 best_gini = gini;
-
-                // First free the memory that was previously allocated for the 'data_split' and pointer
-                // which was assigned to 'best_data_split' since now we have found a new better split.
-                if (best_data_split)
-                    free_decision_tree_data(best_data_split);
-
-                best_data_split = data_split;
-            }
-            else
-            {
-                free_decision_tree_data(data_split);
             }
         }
     }
-
-    // Free any other memory.
+    free(left);
+    free(right);
+    free(data_split);
     free(features);
     free(classes.labels);
-
+    
+    double **best_left = malloc(rows * sizeof(double *));
+    double **best_right = malloc(rows * sizeof(double *));
+    best_data_split = malloc(2 * sizeof(DecisionTreeData));
+    split_dataset(best_index, best_value, best_left, best_right, data, best_data_split, rows);
+    
     return (DecisionTreeDataSplit){best_index, best_value, best_gini, best_data_split};
 }
 

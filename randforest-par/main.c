@@ -1,5 +1,6 @@
-#define _POSIX_C_SOURCE 199309L
+#define _POSIX_C_SOURCE 199506L
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "eval/eval.h"
@@ -18,6 +19,11 @@ int main(int argc, char **argv)
     set_log_level(arguments.log_level);
 
     // Optionally set the random seed if a specific random seed was provided via an argument.
+
+    // number of threads comes from the NUM_THREADS env variable (default 2),
+    // so the command line stays the same: NUM_THREADS=4 ./random-forest wdbc.csv --seed 0
+    const char *nt = getenv("NUM_THREADS");
+    if (nt && atoi(nt) > 0) num_threads = atoi(nt);
 
     unsigned int seed;
     if (arguments.random_seed!=RAND_MAX) seed=arguments.random_seed;
@@ -58,16 +64,16 @@ int main(int argc, char **argv)
     // Compute a checksum of the data to verify that loaded correctly.
     //log_if_level(1, "data checksum = %f\n", _1d_checksum(data, csv_dim.rows * csv_dim.cols));
 
-    const int k_folds = 5 ;
+    const int k_folds = 20 ;
 
     //log_if_level(0, "using:\n  k_folds: %d\n", k_folds);
 
     // Example configuration for a random forest model.
     const RandomForestParameters params = {
-        .n_estimators = 3 /* Number of trees in the random forest model. */,
+        .n_estimators = 20 /* Number of trees in the random forest model. */,
         .max_depth = 7 /* Maximum depth of a tree in the model. */,
         .min_samples_leaf = 3,
-        .max_features = 3
+        .max_features = 10
     };
 
     // Print random forest parameters.
@@ -83,16 +89,16 @@ int main(int argc, char **argv)
 
     //log_if_level(1, "checksum of pivoted 2d array: %f\n", _2d_checksum(pivoted_data, csv_dim.rows, csv_dim.cols));
     
-    // Start the clock for timing.
-    clock_t begin_clock = clock();
+    // Start the clock for timing (wall time, clock() would sum the cpu time of all threads).
+    struct timespec begin, end;
+    clock_gettime(CLOCK_MONOTONIC, &begin);
 
     double cv_accuracy = cross_validate(pivoted_data, &params, &csv_dim, k_folds);
-    printf("%f\n",
-           (cv_accuracy * 100));
+    fprintf(stderr, "%f\n", (cv_accuracy * 100));
 
     // Record and output the time taken to run.
-    clock_t end_clock = clock();
-    printf("%f\n", (double)(end_clock - begin_clock) / CLOCKS_PER_SEC);
+    clock_gettime(CLOCK_MONOTONIC, &end);
+    printf("%f\n", (end.tv_sec - begin.tv_sec) + (end.tv_nsec - begin.tv_nsec) / 1e9);
 
     // Free loaded csv file data.
     free(data);

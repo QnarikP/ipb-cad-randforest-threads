@@ -89,7 +89,7 @@ DecisionTreeDataSplit calculate_best_data_split(double **data,
                                                 size_t max_features,
                                                 size_t rows,
                                                 size_t cols,
-                                                const ModelContext *ctx, 
+                                                const ModelContext *ctx,
                                                 unsigned int *seed);
 
 /*

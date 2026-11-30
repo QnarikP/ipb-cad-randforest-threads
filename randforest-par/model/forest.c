@@ -1,7 +1,7 @@
 #include "forest.h"
 #include <pthread.h>
 
-#define NUM_THREADS 2
+int num_threads = 2;
 
 const DecisionTreeNode *train_model_tree(double **data,
                                          const RandomForestParameters *params,
@@ -81,13 +81,13 @@ const DecisionTreeNode **train_model(double **data,
     const DecisionTreeNode **random_forest = (const DecisionTreeNode **)
         malloc(sizeof(DecisionTreeNode *) * params->n_estimators);
 
-    pthread_t th[NUM_THREADS];
-    worker_args_t args[NUM_THREADS];
+    pthread_t th[num_threads];
+    worker_args_t args[num_threads];
 
     // main thread is seeded with --seed, so this is reproducible and different for each fold
     unsigned int base_seed = rand();
 
-    for (int t = 0; t < NUM_THREADS; t++)
+    for (int t = 0; t < num_threads; t++)
     {
         args[t].data = data;
         args[t].params = params;
@@ -95,13 +95,13 @@ const DecisionTreeNode **train_model(double **data,
         args[t].ctx = ctx;
         args[t].random_forest = random_forest;
         args[t].tid = t;
-        args[t].nthreads = NUM_THREADS;
+        args[t].nthreads = num_threads;
         args[t].nodeId = 0; // own counter per thread, no race
         args[t].seed = base_seed + t;
         pthread_create(&th[t], NULL, train_trees_thread, &args[t]);
     }
 
-    for (int t = 0; t < NUM_THREADS; t++)
+    for (int t = 0; t < num_threads; t++)
     {
         pthread_join(th[t], NULL);
     }
