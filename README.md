@@ -2,7 +2,7 @@
 
 POSIX threads implementation of a serial random forest.
 
-Qnarik Poghosyan and Lusine Atshemyan.
+[Qnarik Poghosyan](https://github.com/QnarikP) and [Lusine Atshemyan](https://github.com/LuYs04).
 
 `main` holds the shared setup. Work continues on `qnarik` and `lusine`.
 
